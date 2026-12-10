@@ -1,0 +1,81 @@
+table Vendas
+
+	measure 'Receita' = SUMX ( Vendas, Vendas[Quantidade] * Vendas[PrecoUnitario] )
+		formatString: "R$" #,0.00
+
+	measure 'Custo' = SUMX ( Vendas, Vendas[Quantidade] * Vendas[CustoUnitario] )
+		formatString: "R$" #,0.00
+
+	measure 'Lucro bruto' = [Receita] - [Custo]
+		formatString: "R$" #,0.00
+
+	measure 'Margem bruta' = DIVIDE ( [Lucro bruto], [Receita] )
+		formatString: 0.0%
+
+	measure 'Unidades vendidas' = SUM ( Vendas[Quantidade] )
+		formatString: #,0
+
+	column VendaID
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: VendaID
+		isKey
+
+	column Data
+		dataType: dateTime
+		isHidden
+		formatString: dd/MM/yyyy
+		summarizeBy: none
+		sourceColumn: Data
+
+	column ProdutoID
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ProdutoID
+
+	column Quantidade
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Quantidade
+
+	column PrecoUnitario
+		dataType: decimal
+		isHidden
+		formatString: "R$" #,0.00
+		summarizeBy: none
+		sourceColumn: PrecoUnitario
+
+	column CustoUnitario
+		dataType: decimal
+		isHidden
+		formatString: "R$" #,0.00
+		summarizeBy: none
+		sourceColumn: CustoUnitario
+
+	partition Vendas = m
+		mode: import
+		source =
+				let
+				    Registros = List.Combine(
+				        List.Transform({1..12}, (mes) =>
+				            List.Transform({1..6}, (produto) =>
+				                {
+				                    (mes - 1) * 6 + produto,
+				                    #date(2025, mes, 1 + Number.Mod(mes * 3 + produto * 5, 25)),
+				                    produto,
+				                    3 + Number.Mod(mes * (produto + 3) + produto * 7, 19) + Number.RoundDown(mes / 3)
+				                }
+				            )
+				        )
+				    ),
+				    Fonte = #table(type table [VendaID = Int64.Type, Data = date, ProdutoID = Int64.Type, Quantidade = Int64.Type], Registros),
+				    ComPrecos = Table.NestedJoin(Fonte, {"ProdutoID"}, Produtos, {"ProdutoID"}, "Preco", JoinKind.Inner),
+				    Vendas = Table.ExpandTableColumn(ComPrecos, "Preco", {"PrecoUnitario", "CustoUnitario"})
+				in
+				    Vendas
+
+	annotation PBI_ResultType = Table
