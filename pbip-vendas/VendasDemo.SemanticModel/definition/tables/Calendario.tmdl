@@ -1,0 +1,33 @@
+table Calendario
+
+	column Data
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		summarizeBy: none
+		sourceColumn: Data
+		isKey
+
+	column Mes
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Mes
+
+	column Ano
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Ano
+
+	partition Calendario = m
+		mode: import
+		source =
+				let
+				    Inicio = #date(2025, 1, 1),
+				    Datas = List.Dates(Inicio, Duration.Days(#date(2026, 1, 1) - Inicio), #duration(1, 0, 0, 0)),
+				    Tabela = Table.FromColumns({Datas}, type table [Data = date]),
+				    ComMes = Table.AddColumn(Tabela, "Mes", each Date.ToText([Data], [Format = "yyyy-MM", Culture = "pt-BR"]), type text),
+				    ComAno = Table.AddColumn(ComMes, "Ano", each Date.Year([Data]), Int64.Type)
+				in
+				    ComAno
+
+	annotation PBI_ResultType = Table

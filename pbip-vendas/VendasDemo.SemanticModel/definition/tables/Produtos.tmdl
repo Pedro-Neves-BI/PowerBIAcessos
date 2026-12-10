@@ -1,0 +1,52 @@
+table Produtos
+
+	column ProdutoID
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ProdutoID
+		isKey
+
+	column Produto
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Produto
+
+	column Categoria
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Categoria
+
+	column PrecoUnitario
+		dataType: decimal
+		isHidden
+		formatString: "R$" #,0.00
+		summarizeBy: none
+		sourceColumn: PrecoUnitario
+
+	column CustoUnitario
+		dataType: decimal
+		isHidden
+		formatString: "R$" #,0.00
+		summarizeBy: none
+		sourceColumn: CustoUnitario
+
+	partition Produtos = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(
+				        type table [ProdutoID = Int64.Type, Produto = text, Categoria = text, PrecoUnitario = Currency.Type, CustoUnitario = Currency.Type],
+				        {
+				            {1, "Teclado", "Acessórios", 149, 92},
+				            {2, "Mouse", "Acessórios", 79, 42},
+				            {3, "Monitor 24", "Periféricos", 699, 530},
+				            {4, "Webcam", "Periféricos", 179, 115},
+				            {5, "Caderno A5", "Papelaria", 29, 12},
+				            {6, "Kit de canetas", "Papelaria", 39, 18}
+				        }
+				    )
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table

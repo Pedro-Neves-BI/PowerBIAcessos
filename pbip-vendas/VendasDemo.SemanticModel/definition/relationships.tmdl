@@ -1,0 +1,7 @@
+relationship 19b1510f-e68c-4efa-83a8-f012d002cd70
+	fromColumn: Vendas.ProdutoID
+	toColumn: Produtos.ProdutoID
+
+relationship d30f906d-5e8d-44a1-bdbd-b6a4fcf53fe0
+	fromColumn: Vendas.Data
+	toColumn: Calendario.Data
